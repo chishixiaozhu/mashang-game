@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 关键优化：禁止缩放，确保App般的体验 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>马上来玩 | 手机版</title>
+    <style>
+        /* =========================================
+           全局重置 (Global Reset)
+           ========================================= */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html { 
+            margin: 0; padding: 0; 
+            height: 100%; 
+            width: 100%;
+            overflow-x: hidden;
+            /* 防止iOS回弹效果影响体验 */
+            overscroll-behavior: none;
+        }
+        
+        .hidden { display: none !important; }
+
+        /* =========================================
+           首页：上下分屏 (Vertical Split Landing)
+           ========================================= */
+        #chooser-container {
+            display: flex;
+            flex-direction: column; /* 改为垂直排列 */
+            width: 100%;
+            height: 100%;
+            font-family: sans-serif;
+        }
+
+        .split-side {
+            flex: 1; /* 各占50%高度 */
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 上半屏：学术版 */
+        .side-academic {
+            background-color: #fff;
+            color: #333;
+            border-bottom: 4px solid #ddd; /* 分割线 */
+            font-family: "Times New Roman", serif;
+        }
+        .side-academic:active {
+            background-color: #f0f0f0;
+        }
+        .side-academic h2 { 
+            font-size: 1.8rem; /* 手机端适中字号 */
+            margin: 0 0 10px 0; 
+            font-weight: bold;
+        }
+        .side-academic p { 
+            font-style: italic; 
+            color: #666; 
+            font-size: 0.9rem;
+            margin: 5px 0;
+        }
+
+        /* 下半屏：祈福版 */
+        .side-temple {
+            background-color: #8b0000;
+            background-image: radial-gradient(circle, #b30000 10%, #8b0000 90%);
+            color: #ffff00;
+            font-family: "LiSu", "Kaiti", serif;
+            border-top: 2px solid #ffcc00;
+        }
+        .side-temple:active {
+            filter: brightness(1.1);
+        }
+        .side-temple h2 { 
+            font-size: 2.2rem; 
+            text-shadow: 2px 2px 0 #000;
+            margin: 0 0 10px 0;
+        }
+        .side-temple p { 
+            letter-spacing: 2px; 
+            font-size: 1rem;
+            margin: 5px 0;
+        }
+
+        /* 首页按钮样式 */
+        .start-btn {
+            margin-top: 15px;
+            padding: 12px 30px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 8px;
+            pointer-events: none; /* 让点击穿透到父容器，体验更流畅 */
+        }
+        .btn-aca { background: #0056b3; color: white; font-family: "Times New Roman", serif; }
+        .btn-tmp { 
+            background: linear-gradient(180deg, #ffff00 0%, #ffaa00 100%); 
+            color: #d90000; 
+            font-weight: bold; 
+            border: 2px solid #fff;
+            border-radius: 50px;
+        }
+
+        /* =========================================
+           方案A：学术风手机适配 (Mobile Academic)
+           ========================================= */
+        #app-academic {
+            font-family: "Times New Roman", "SimSun", "宋体", serif;
+            background-color: #fff; /* 全白背景，去除桌面感 */
+            color: #222;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 这里的容器不再是“纸张”，而是全屏内容区 */
+        .paper-container {
+            width: 100%;
+            padding: 20px 25px; /* 增加手机两侧边距 */
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 顶部导航栏风格 */
+        .aca-header { 
+            border-bottom: 2px solid #000; 
+            margin-bottom: 20px; 
+            padding-bottom: 8px; 
+            display: flex; 
+            justify-content: space-between; 
+            color: #666; 
+            font-size: 12px; 
+            letter-spacing: -0.5px;
+        }
+
+        .aca-h1 { 
+            font-size: 22px; 
+            text-align: center; 
+            font-weight: bold; 
+            margin: 20px 0; 
+            line-height: 1.3;
+        }
+        
+        .aca-authors { 
+            text-align: center; 
+            font-size: 14px; 
+            color: #555; 
+            margin-bottom: 25px; 
+        }
+        
+        .aca-abstract { 
+            font-size: 16px; /* 增大正文字号 */
+            line-height: 1.6;
+            text-align: justify; 
+            margin-bottom: 20px; 
+            padding: 15px; 
+            background: #f9f9f9; 
+            border-left: 4px solid #0056b3; 
+            border-radius: 4px;
+        }
+        
+        /* 底部操作区 */
+        .aca-action-area {
+            margin-top: auto; /* 推到底部 */
+            padding-top: 20px;
+            padding-bottom: 20px;
+            text-align: center;
+        }
+
+        .aca-btn {
+            background-color: #0056b3; 
+            color: white; 
+            border: none;
+            width: 100%; /* 全宽按钮 */
+            padding: 16px; /* 增大触控区 */
+            font-family: inherit; 
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .aca-btn:active { background-color: #003d82; transform: translateY(2px); }
+
+        /* 表单控件优化 */
+        .aca-label { display: block; font-weight: bold; margin-bottom: 8px; font-size: 18px; margin-top: 20px;}
+        .aca-select { 
+            width: 100%; 
+            padding: 12px; 
+            font-size: 16px; 
+            border: 1px solid #999; 
+            border-radius: 4px;
+            background: #fff;
+            margin-bottom: 10px;
+        }
+
+        /* 选项按钮优化 */
+        .aca-option { 
+            display: block; 
+            width: 100%; 
+            text-align: left; 
+            margin-top: 15px; 
+            background: #fff; 
+            border: 1px solid #bbb; 
+            padding: 15px; 
+            font-size: 16px;
+            border-radius: 6px;
+        }
+        .aca-option:active { background-color: #e6f0ff; border-color: #0056b3; }
+
+        .aca-result-box {
+            border: 2px solid #000; 
+            padding: 20px; 
+            font-family: "Courier New", Courier, monospace; 
+            background: #fffcf0; 
+            margin-top: 10px;
+        }
+        .aca-stamp {
+            font-size: 28px; 
+            color: #d93025; 
+            font-weight: bold; 
+            text-align: center;
+            margin: 30px 0; 
+            border: 4px double #d93025; 
+            padding: 10px 20px; 
+            transform: rotate(-5deg); 
+            display: inline-block;
+        }
+
+        /* =========================================
+           方案B：祈福风手机适配 (Mobile Temple)
+           ========================================= */
+        #app-temple {
+            font-family: "LiSu", "Kaiti", "SimSun", "楷体", serif;
+            background-color: #8b0000;
+            background-image: radial-gradient(circle at center, #b30000 0%, #8b0000 100%);
+            color: #ffff00;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .temple-box {
+            width: 100%; 
+            flex: 1; /* 撑满高度 */
+            background-color: #a80000;
+            border: 4px solid #ffcc00; /* 边框变细 */
+            border-radius: 15px; 
+            padding: 20px 15px;
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.3), inset 0 0 30px rgba(0,0,0,0.3); 
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* 内容垂直居中 */
+        }
+
+        .tmp-h1 { 
+            font-size: 48px; 
+            margin: 10px 0; 
+            background: linear-gradient(to bottom, #ffff00, #ffaa00);
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent;
+            text-shadow: 2px 2px 0 #000;
+        }
+        .tmp-deco { font-size: 18px; color: #ffcc00; letter-spacing: 3px; margin: 5px 0; opacity: 0.8; }
+        
+        .tmp-btn {
+            background: linear-gradient(180deg, #ffff00 0%, #ffaa00 100%);
+            color: #d90000; 
+            border: 2px solid #fff; 
+            width: 80%;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 14px;
+            font-size: 24px; 
+            font-weight: bold; 
+            border-radius: 50px;
+            margin-top: 30px; 
+            box-shadow: 0 6px 0 #b37400;
+            animation: pulse 1.5s infinite;
+        }
+        .tmp-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #b37400; }
+        
+        .tmp-select { 
+            display: block; 
+            width: 100%; 
+            margin: 0 auto 20px auto; 
+            padding: 12px;
+            font-size: 18px; 
+            border: 2px solid #ffcc00; 
+            border-radius: 8px;
+            background: #fff; 
+            color: #b30000; 
+            font-weight: bold; 
+            text-align: center;
+        }
+        
+        .tmp-option {
+            display: block; 
+            width: 100%; 
+            background-color: #fff5cc; 
+            color: #8b0000;
+            border: 2px solid #ffcc00; 
+            padding: 16px; 
+            margin: 15px 0;
+            font-size: 18px; 
+            font-weight: bold; 
+            border-radius: 10px; 
+            box-shadow: 0 3px 0 #b8860b;
+        }
+        .tmp-option:active { background-color: #ffff00; transform: translateY(3px); box-shadow: none; }
+
+        .tmp-result-scroll {
+            background-color: #fff; 
+            width: 90%; 
+            margin: 0 auto; 
+            padding: 30px 10px;
+            border: 4px solid #d90000; 
+            min-height: 40vh; /* 确保签文够长 */
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .tmp-result-text {
+            writing-mode: vertical-rl; 
+            text-orientation: upright;
+            font-size: 42px; 
+            font-weight: bold; 
+            color: #d90000; 
+            letter-spacing: 8px;
+        }
+        .tmp-stamp {
+            border: 3px solid #d90000; 
+            width: 70px; height: 70px; 
+            line-height: 65px;
+            border-radius: 50%; 
+            color: #d90000; 
+            font-size: 20px; 
+            font-weight: bold;
+            position: absolute; 
+            bottom: 10px; left: 10px; 
+            transform: rotate(-20deg); 
+            opacity: 0.8;
+            background: rgba(255,255,255,0.8);
+        }
+
+        /* 动画 */
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+        @keyframes flash { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+        .loading-anim { animation: flash 0.6s infinite; font-size: 24px; margin-bottom: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <!-- 0. 命运分岔口 (Split Landing) -->
+    <div id="chooser-container">
+        <!-- 上半屏：学术版 -->
+        <div class="split-side side-academic" onclick="selectMode('academic')">
+            <div>
+                <h2>学术严谨版</h2>
+                <p>Immediate Happiness</p>
+                <p style="font-size: 0.8em; opacity: 0.7;">An Efficient Approach</p>
+            </div>
+            <button class="start-btn btn-aca">Access PDF</button>
+        </div>
+        <!-- 下半屏：祈福版 -->
+        <div class="split-side side-temple" onclick="selectMode('temple')">
+            <div>
+                <h2>电子祈福版</h2>
+                <p>✨ 赛博功德 ✨</p>
+                <p style="font-size: 0.8em; opacity: 0.8;">有求必应</p>
+            </div>
+            <button class="start-btn btn-tmp">马上祈福</button>
+        </div>
+    </div>
+
+    <!-- =======================================================
+         GAME A: 学术版容器
+         ======================================================= -->
+    <div id="app-academic" class="hidden">
+        <div class="paper-container">
+            <!-- Header -->
+            <div class="aca-header">
+                <span>Int. J. of Serendipity</span>
+                <span>Vol. 2026</span>
+            </div>
+
+            <!-- Home -->
+            <div id="aca-home" style="display:flex; flex-direction:column; flex:1;">
+                <h1 class="aca-h1">关于“马上来玩”的高效能实现与<br>科研焦虑缓解的应用研究</h1>
+                <div class="aca-authors">
+                    Your Name<sup>1</sup>, AI Gemini<sup>2</sup><br>
+                    <span style="font-size:12px">Dept. of Entertainment, MaShang Univ.</span>
+                </div>
+                <div class="aca-abstract">
+                    <p><strong>Abstract:</strong> This interactive study aims to predict the immediate future of researchers through stochastic algorithms.</p>
+                    <p style="margin-top:10px;"><strong>Keywords:</strong> Nature, Cell, Grant.</p>
+                </div>
+                
+                <div class="aca-action-area">
+                    <button class="aca-btn" onclick="acaNext('info')">Download PDF (Start)</button>
+                    <div style="font-size:12px; color:#999; margin-top:15px;">&copy; 2026 Academic Ent. Lab</div>
+                </div>
+            </div>
+
+            <!-- Info -->
+            <div id="aca-info" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+                <h3>2. Methodology</h3>
+                <label class="aca-label">Gender:</label>
+                <select id="aca-gender" class="aca-select">
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                </select>
+                <label class="aca-label">Affiliation:</label>
+                <select id="aca-identity" class="aca-select">
+                    <option value="master">Master Student</option>
+                    <option value="phd">PhD Candidate</option>
+                    <option value="teacher">Lecturer</option>
+                    <option value="professor">Professor</option>
+                </select>
+                <div class="aca-action-area">
+                    <button class="aca-btn" onclick="acaSubmitInfo()">Next Step</button>
+                </div>
+            </div>
+
+            <!-- Quiz -->
+            <div id="aca-quiz" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+                <h3>3. Experiment</h3>
+                <div id="aca-question-box" style="flex:1;"></div>
+            </div>
+
+            <!-- Result -->
+            <div id="aca-result" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+                <h3>4. Conclusion</h3>
+                <div class="aca-result-box">
+                    <p><strong>To:</strong> The Author</p>
+                    <p><strong>Subject:</strong> Notification of Acceptance</p>
+                    <p>Dear Colleague,</p>
+                    <p>Based on your responses, we are pleased to inform you:</p>
+                    
+                    <div style="text-align:center;">
+                        <div id="aca-final-text" class="aca-stamp">Wait...</div>
+                    </div>
+
+                    <p>Reviewer #2 says: "Good luck."</p>
+                </div>
+                <div class="aca-action-area">
+                    <button class="aca-btn" onclick="location.reload()">New Submission</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================
+         GAME B: 祈福版容器
+         ======================================================= -->
+    <div id="app-temple" class="hidden">
+        <div class="temple-box">
+            <!-- Home -->
+            <div id="tmp-home">
+                <div class="tmp-deco">✨ 功德 +1 ✨</div>
+                <h1 class="tmp-h1">马上来玩</h1>
+                <div class="tmp-deco">—— 有求必应 ——</div>
+                <p style="margin: 30px 0; font-size:18px;">心诚则灵<br>不灵我也没办法</p>
+                <button class="tmp-btn" onclick="tmpNext('info')">🙏 马上祈福 🙏</button>
+            </div>
+
+            <!-- Info -->
+            <div id="tmp-info" class="hidden">
+                <h2 style="color:#ffcc00; margin-bottom:20px;">✨ 施 主 信 息 ✨</h2>
+                
+                <label style="color:#ffcc00; display:block; margin-bottom:5px; text-align:left; font-size:18px;">您的性别</label>
+                <select id="tmp-gender" class="tmp-select">
+                    <option value="male">男施主</option>
+                    <option value="female">女施主</option>
+                </select>
+
+                <label style="color:#ffcc00; display:block; margin-bottom:5px; text-align:left; font-size:18px;">修行境界</label>
+                <select id="tmp-identity" class="tmp-select">
+                    <option value="master">在读硕士 (练气期)</option>
+                    <option value="phd">在读博士 (筑基期)</option>
+                    <option value="teacher">青年教师 (金丹期)</option>
+                    <option value="professor">教授 (元婴期)</option>
+                </select>
+                
+                <button class="tmp-btn" onclick="tmpSubmitInfo()">下一步</button>
+            </div>
+
+            <!-- Quiz -->
+            <div id="tmp-quiz" class="hidden">
+                <h2 style="color:#ffcc00; margin-bottom:20px;">⚡ 灵 魂 拷 问 ⚡</h2>
+                <div id="tmp-question-box"></div>
+            </div>
+
+            <!-- Result -->
+            <div id="tmp-result" class="hidden">
+                <h2 style="color:#ffcc00; margin-bottom:20px;">✨ 上 上 签 ✨</h2>
+                <div class="tmp-result-scroll">
+                    <div id="tmp-final-text" class="tmp-result-text">马上发财</div>
+                    <div class="tmp-stamp">灵验</div>
+                </div>
+                <p style="margin-top:25px; color:#ffcc00; font-size:16px;">大师批注：记得给电脑拜一拜</p>
+                <button class="tmp-btn" onclick="location.reload()">再求一支</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    /* =========================================
+       通用数据 (Common Data)
+       ========================================= */
+    const resultPools = {
+        base: ["马上有钱", "马上暴富"],
+        female: ["马上更美"],
+        student: ["马上见刊", "马上毕业", "马上回家", "马上桃花"],
+        teacher: ["马上中基金", "马上评院士", "马上结题", "马上Nature"]
+    };
+
+    /* =========================================
+       模式 A 数据：学术版
+       ========================================= */
+    const dataAcademic = {
+        questions: [
+            { q: "Q1: Fastest way to graduate?", opts: ["A. Write Papers", "B. Write Novels", "C. Do Nothing"] },
+            { q: "Q2: Reaction to Rejection?", opts: ["A. Accept & Revise", "B. Silent Curse", "C. Submit to Cell"] }
+        ],
+        loadingText: "Reviewing... (Under Review)",
+    };
+
+    /* =========================================
+       模式 B 数据：祈福版
+       ========================================= */
+    const dataTemple = {
+        questions: [
+            { q: "一、修成正果(毕业/晋升)的最快法门？", opts: ["A. 狂肝论文", "B. 闭关写小说", "C. 写个寂寞"] },
+            { q: "二、遭遇天劫(审稿人意见)时，该当如何？", opts: ["A. 忍气吞声，改！", "B. 心中默念三字经", "C. 弃暗投明，改投Cell"] }
+        ],
+        loadingText: "<div class='loading-anim'>⚡ 正在注入欧气... ⚡</div><p>大师正在掐指一算...</p>",
+    };
+
+    /* =========================================
+       全局状态 (Global State)
+       ========================================= */
+    let userInfo = { gender: 'male', identity: 'master' };
+    let qIndex = 0;
+
+    /* 1. 模式选择 */
+    function selectMode(mode) {
+        document.getElementById('chooser-container').classList.add('hidden');
+        if (mode === 'academic') {
+            document.getElementById('app-academic').classList.remove('hidden');
+        } else {
+            document.getElementById('app-temple').classList.remove('hidden');
+        }
+    }
+
+    /* =========================================
+       逻辑控制器 A: 学术版
+       ========================================= */
+    function acaNext(stepId) {
+        ['aca-home', 'aca-info', 'aca-quiz', 'aca-result'].forEach(id => {
+            document.getElementById(id).classList.add('hidden');
+        });
+        const el = document.getElementById('aca-' + stepId);
+        el.classList.remove('hidden');
+        // 确保学术版步骤也是 Flex 布局以保持垂直分布
+        if(stepId !== 'home') {
+           el.style.display = 'flex';
+           el.style.flexDirection = 'column'; 
+        }
+    }
+
+    function acaSubmitInfo() {
+        userInfo.gender = document.getElementById('aca-gender').value;
+        userInfo.identity = document.getElementById('aca-identity').value;
+        qIndex = 0;
+        acaNext('quiz');
+        renderAcaQuestion();
+    }
+
+    function renderAcaQuestion() {
+        if (qIndex >= dataAcademic.questions.length) {
+            acaCalculate();
+            return;
+        }
+        const qData = dataAcademic.questions[qIndex];
+        const container = document.getElementById('aca-question-box');
+        
+        let html = `<p style="font-weight:bold; margin-bottom:15px; font-size:18px;">${qData.q}</p>`;
+        qData.opts.forEach(opt => {
+            html += `<button class="aca-option" onclick="acaNextQ()">${opt}</button>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function acaNextQ() {
+        qIndex++;
+        renderAcaQuestion();
+    }
+
+    function acaCalculate() {
+        const container = document.getElementById('aca-question-box');
+        container.innerHTML = `<div style="flex:1; display:flex; align-items:center; justify-content:center; font-style:italic; font-size:18px;">${dataAcademic.loadingText}</div>`;
+        setTimeout(() => {
+            const res = getResult();
+            document.getElementById('aca-final-text').innerText = res; 
+            acaNext('result');
+        }, 2000);
+    }
+
+    /* =========================================
+       逻辑控制器 B: 祈福版
+       ========================================= */
+    function tmpNext(stepId) {
+        ['tmp-home', 'tmp-info', 'tmp-quiz', 'tmp-result'].forEach(id => {
+            document.getElementById(id).classList.add('hidden');
+        });
+        document.getElementById('tmp-' + stepId).classList.remove('hidden');
+    }
+
+    function tmpSubmitInfo() {
+        userInfo.gender = document.getElementById('tmp-gender').value;
+        userInfo.identity = document.getElementById('tmp-identity').value;
+        qIndex = 0;
+        tmpNext('quiz');
+        renderTmpQuestion();
+    }
+
+    function renderTmpQuestion() {
+        if (qIndex >= dataTemple.questions.length) {
+            tmpCalculate();
+            return;
+        }
+        const qData = dataTemple.questions[qIndex];
+        const container = document.getElementById('tmp-question-box');
+        
+        let html = `<p style="font-size:22px; font-weight:bold; margin-bottom:20px; color:#ffcc00; text-align:left;">${qData.q}</p>`;
+        qData.opts.forEach(opt => {
+            html += `<button class="tmp-option" onclick="tmpNextQ()">${opt}</button>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function tmpNextQ() {
+        qIndex++;
+        renderTmpQuestion();
+    }
+
+    function tmpCalculate() {
+        const container = document.getElementById('tmp-question-box');
+        container.innerHTML = `<div style="padding:60px 0;">${dataTemple.loadingText}</div>`;
+        setTimeout(() => {
+            const res = getResult();
+            document.getElementById('tmp-final-text').innerText = res;
+            tmpNext('result');
+        }, 2500);
+    }
+
+    /* =========================================
+       核心算法
+       ========================================= */
+    function getResult() {
+        let pool = [...resultPools.base];
+        if (userInfo.gender === 'female') pool = pool.concat(resultPools.female);
+        if (userInfo.identity === 'master' || userInfo.identity === 'phd') {
+            pool = pool.concat(resultPools.student);
+        } else {
+            pool = pool.concat(resultPools.teacher);
+        }
+        return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+</script>
+
+</body>
+</html>
